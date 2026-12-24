@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local tooling / sessions
+.tmp/
+.playwright-mcp/
+*.log
+
+# Environment (config is injected via public/config.js)
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+*.local
+.idea/
+.vscode/
