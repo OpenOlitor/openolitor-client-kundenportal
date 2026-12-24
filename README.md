@@ -147,6 +147,51 @@ Also, the login response's `person` object omits `rolle` — the app therefore r
 full user via `GET auth/user` after login and treats any session holder without an explicit
 `Guest` role as a member.
 
+### Projekt-Stylesheet (`ressource/style/kundenportal`)
+
+The backend serves a per-tenant stylesheet that the app loads like production does. Soliterre's
+stylesheet already lays out the basket remarks (`#infoLeft` text / `#infoRight` image) but locks
+them into a rigid 60%/40% two-column float at ≥830px. A small **additive patch** is proposed to
+soliterre for the backend stylesheet config — it keeps everything backwards compatible (additive
+rules only, no-ops in the legacy AngularJS portal, which never sets `<html class="dark">`) while
+**improving on production**: on desktop the image floats right and the text runs full width,
+wrapping around it, instead of being locked into a 60% column that leaves the area below the
+image empty.
+
+```css
+/* Bilder bleiben in ihrer Spalte, leicht modernisiert */
+#infoRight img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+/* Lange Wörter/URLs umbrechen statt überlaufen */
+#infoLeft { overflow-wrap: break-word; }
+
+/* Mobile (<830px): Lücke über dem Bild von 60px auf 16px verkleinern */
+#infoRight { margin-top: 16px; }
+
+/* Etwas Luft nach Titelzeilen (h1/h2) der Bemerkungen */
+#infoLeft h1, #infoLeft h2 { margin-bottom: 0.5rem; }
+
+/* Desktop (≥830px): Bild schwebt rechts, Text umfliesst es auf voller Breite
+   (hebt float:left / width:60% der Bestandsregeln gezielt auf) */
+@media (min-width: 830px) {
+  #infoLeft { float: none; width: auto; padding-right: 0; }
+  #infoRight { float: right; margin: 2px 0 12px 20px; }
+}
+
+/* Dunkles Farbschema: hartkodiertes Schwarz dem Theme folgen lassen */
+.dark #infoLeft { color: inherit; }
+```
+
+Until the backend adopts it, the exact same rules are injected next to the stylesheet link
+(`src/lib/project.tsx`, later in the DOM → wins the equal-specificity tie), so the rendering is
+identical either way — the duplicate is harmless and can be removed once the backend serves the
+rules itself.
+
 > Note: pointing a dev frontend at a **live** instance means write actions (login, absence
 > changes, sign-ups) hit real data — use dedicated test credentials.
 

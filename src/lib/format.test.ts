@@ -9,6 +9,7 @@ import {
   passwordStrength,
   buildOtpAuthUri,
   splitHtmlRemarks,
+  hoistInfoRight,
   fromNow,
 } from '@/lib/format'
 import type { LangCode } from '@/lib/i18n'
@@ -122,5 +123,30 @@ describe('splitHtmlRemarks', () => {
     const r = splitHtmlRemarks('<div>a</div><div>b</div><div>c</div><div>d</div>')
     expect(r.parts).toHaveLength(5) // '' + 4 blocks
     expect(r.parts[0]).toBe('')
+  })
+})
+
+describe('hoistInfoRight', () => {
+  const html = '<div id="infoLeft"><p>text</p></div><div id="infoRight"><img src="x.jpeg"></div>'
+
+  it('moves #infoRight before #infoLeft (floats cannot rise above preceding blocks)', () => {
+    const { html: out, hoisted } = hoistInfoRight(html)
+    expect(hoisted).toBe(true)
+    expect(out.indexOf('infoRight')).toBeLessThan(out.indexOf('infoLeft'))
+    expect(out).toContain('<img src="x.jpeg">')
+    expect(out).toContain('<p>text</p>')
+  })
+
+  it('is a no-op without #infoRight', () => {
+    const plain = '<div id="infoLeft"><p>text</p></div>'
+    expect(hoistInfoRight(plain)).toEqual({ html: plain, hoisted: false })
+  })
+
+  it('keeps nested markup of #infoRight intact', () => {
+    const nested = '<div id="infoLeft"><p>t</p></div><div id="infoRight"><div><img src="y.jpeg"></div></div>'
+    const { html: out, hoisted } = hoistInfoRight(nested)
+    expect(hoisted).toBe(true)
+    expect(out.indexOf('infoRight')).toBeLessThan(out.indexOf('infoLeft'))
+    expect(out).toContain('y.jpeg')
   })
 })

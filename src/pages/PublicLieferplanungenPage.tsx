@@ -6,6 +6,9 @@ import { formatDate } from '@/lib/format'
 import type { Lieferplanung } from '@/types'
 import { HtmlRemarks } from '@/components/HtmlRemarks'
 import { ProductTable } from '@/components/ProductTable'
+import { PublicHeader } from '@/components/PublicHeader'
+import { Button } from '@/components/ui/button'
+import { ChevronDown } from 'lucide-react'
 
 export function PublicLieferplanungenPage() {
   const { t } = useI18n()
@@ -17,13 +20,21 @@ export function PublicLieferplanungenPage() {
   })
 
   if (isLoading) {
-    return <div className="p-8 text-center">{t('Wird geladen…')}</div>
+    return (
+      <div className="min-h-screen">
+        <PublicHeader />
+        <div className="p-8 text-center">{t('Wird geladen…')}</div>
+      </div>
+    )
   }
 
   if (!planungen || planungen.length === 0) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        {t('Es wurden noch keine Lieferplanungen abgeschlossen.')}
+      <div className="min-h-screen">
+        <PublicHeader />
+        <div className="p-8 text-center text-muted-foreground">
+          {t('Es wurden noch keine Lieferplanungen abgeschlossen.')}
+        </div>
       </div>
     )
   }
@@ -31,8 +42,10 @@ export function PublicLieferplanungenPage() {
   const visible = planungen.slice(0, visibleCount)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold">{t('Lieferplanungen')}</h1>
+    <div className="min-h-screen">
+      <PublicHeader />
+      <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+        <h1 className="text-2xl font-semibold">{t('Lieferplanungen')}</h1>
 
       {visible.map((plan) => {
         const allSameDate =
@@ -76,7 +89,7 @@ export function PublicLieferplanungenPage() {
                       {lieferung.lieferpositionen.length === 0 ? (
                         <p className="text-sm text-muted-foreground">{t('Keine Produkte')}</p>
                       ) : (
-                        <ProductTable positions={lieferung.lieferpositionen} />
+                        <ProductTable positions={lieferung.lieferpositionen} card={false} />
                       )}
                     </div>
                   </div>
@@ -87,10 +100,18 @@ export function PublicLieferplanungenPage() {
       })}
 
       {planungen.length > visibleCount && (
-        <button onClick={() => setVisibleCount((c) => c + 2)} className="text-sm text-primary hover:underline">
-          {t('Weitere Lieferungen anzeigen')}
-        </button>
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            onClick={() => setVisibleCount((c) => c + 2)}
+            className="gap-2 bg-card"
+          >
+            <ChevronDown className="h-4 w-4" />
+            {t('Weitere Lieferungen anzeigen')}
+          </Button>
+        </div>
       )}
+      </div>
     </div>
   )
 }

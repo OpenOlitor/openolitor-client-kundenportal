@@ -86,8 +86,54 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     link.rel = 'stylesheet'
     link.href = `${config.API_URL}ressource/style/kundenportal`
     document.head.appendChild(link)
+
+    // Additive patch for the project stylesheet (proposed to soliterre for the
+    // backend config — see README "Projekt-Stylesheet"). Mirrored here so the
+    // rendering is correct even before the backend adopts it; the rules are
+    // identical, so once adopted nothing changes. Safe no-ops for the legacy
+    // AngularJS portal (which never sets <html class="dark">). The desktop
+    // block deliberately lifts the stylesheet's `float: left; width: 60%` on
+    // #infoLeft so the text runs full width and WRAPS AROUND the right-floated
+    // image (better than the production 60/40 column lock); this block comes
+    // later in the DOM, so it wins the equal-specificity tie.
+    const style = document.createElement('style')
+    style.textContent = `
+#infoRight img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+#infoLeft {
+  overflow-wrap: break-word;
+}
+#infoRight {
+  margin-top: 16px;
+}
+#infoLeft h1,
+#infoLeft h2 {
+  margin-bottom: 0.5rem;
+}
+@media (min-width: 830px) {
+  #infoLeft {
+    float: none;
+    width: auto;
+    padding-right: 0;
+  }
+  #infoRight {
+    float: right;
+    margin: 2px 0 12px 20px;
+  }
+}
+.dark #infoLeft {
+  color: inherit;
+}
+`
+    document.head.appendChild(style)
+
     return () => {
       document.head.removeChild(link)
+      document.head.removeChild(style)
     }
   }, [config.API_URL])
 

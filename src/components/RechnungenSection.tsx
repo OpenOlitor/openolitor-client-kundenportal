@@ -107,39 +107,54 @@ function DetailRow({ rechnung }: { rechnung: Rechnung }) {
 
   return (
     <tr className="bg-muted/30">
-      <td colSpan={8} className="px-6 py-3">
+      <td colSpan={8} className="px-4 py-3">
         {isLoading && <p className="text-sm text-muted-foreground">{t('Details werden geladen...')}</p>}
         {!isLoading && positions.length === 0 && (
           <p className="text-sm text-muted-foreground">{t('Keine Positionen')}</p>
         )}
         {positions.length > 0 && (
-          <ul className="space-y-1 text-sm">
-            {positions.map((p, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2">
-                <span>#{p.sort ?? i + 1} {p.beschrieb}</span>
-                <span className="font-medium">{p.betrag.toFixed(2)}</span>
-                {(p.typ === 'Abo' || p.typ === 'ZusatzAbo') && p.abo && (
-                  <>
-                    <span className="text-muted-foreground">
-                      {p.typ === 'Abo' ? t('Abo:') : t('Zusatzabo:')}
-                    </span>
-                    <a
-                      href={`#abo${p.abo.id}`}
-                      className="inline-flex items-center gap-0.5 text-primary hover:underline"
-                    >
-                      {p.abo.id}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </>
-                )}
-                {typeof p.anzahlLieferungen !== 'undefined' && (
-                  <span className="text-muted-foreground">
-                    {t('Anzahl Lieferungen:')} {p.anzahlLieferungen}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <Table className="w-full bg-card">
+            <TableHeader>
+              <TableRow className="bg-muted/60 hover:bg-muted/60">
+                <TableHead className="w-12 px-3 text-right">#</TableHead>
+                <TableHead className="px-3">{t('Titel')}</TableHead>
+                <TableHead className="px-3">{t('Abo')}</TableHead>
+                <TableHead className="whitespace-nowrap px-3 text-right">{t('Anzahl Lieferungen:')}</TableHead>
+                <TableHead className="w-24 px-3 text-right">{t('Betrag')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {positions.map((p, i) => (
+                <TableRow key={i} className="bg-card">
+                  <TableCell className="px-3 text-right text-muted-foreground">
+                    {p.sort ?? i + 1}
+                  </TableCell>
+                  <TableCell className="px-3">{p.beschrieb}</TableCell>
+                  <TableCell className="px-3">
+                    {(p.typ === 'Abo' || p.typ === 'ZusatzAbo') && p.abo ? (
+                      <a
+                        href={`#abo${p.abo.id}`}
+                        className="inline-flex items-center gap-0.5 text-primary hover:underline"
+                      >
+                        {p.abo.id}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : p.typ ? (
+                      <span className="text-muted-foreground">{p.typ}</span>
+                    ) : (
+                      <span className="text-muted-foreground">–</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="px-3 text-right">
+                    {typeof p.anzahlLieferungen !== 'undefined' ? p.anzahlLieferungen : '–'}
+                  </TableCell>
+                  <TableCell className="px-3 text-right font-medium">
+                    {p.betrag.toFixed(2)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </td>
     </tr>

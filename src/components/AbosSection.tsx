@@ -6,6 +6,7 @@ import { useProjekt } from '@/lib/project'
 import { formatDate, formatDateWithWeekday } from '@/lib/format'
 import { showError } from '@/lib/alerts'
 import type { Abo, Lieferung, Abwesenheit } from '@/types'
+import type { ProductGroup } from '@/components/ProductTable'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -218,24 +219,59 @@ function BasketContents({ abo }: { abo: Abo }) {
   }, [lieferungen, abo])
 
   const current = filtered[0]
-  const archive = filtered.slice(1)
+  // The current basket = all rows sharing the current date (main + Zusatzabos);
+  // the archive must exclude every one of them, not just the first row.
+  const currentKey = current ? formatDate(current.datum) : ''
+  // Archive is grouped per date (production style: one entry per delivery date),
+  // positions aggregated across the rows sharing that date — same as the current basket.
+  const archive = useMemo(() => {
+    if (!current) return []
+    const byDate = new Map<
+      string,
+      {
+        datum: Date
+        groups: Map<string, ProductGroup>
+        bemerkungen?: string
+      }
+    >()
+    for (const l of filtered) {
+      const key = formatDate(l.datum)
+      if (key === currentKey) continue
+      let entry = byDate.get(key)
+      if (!entry) {
+        entry = { datum: l.datum, groups: new Map() }
+        byDate.set(key, entry)
+      }
+      if (!entry.bemerkungen && l.lieferplanungBemerkungen) entry.bemerkungen = l.lieferplanungBemerkungen
+      const abo = l.abotypBeschrieb ?? ''
+      let g = entry.groups.get(abo)
+      if (!g) {
+        g = { abotypBeschrieb: abo || undefined, farbCode: l.abotyp?.farbCode, positions: [] }
+        entry.groups.set(abo, g)
+      }
+      g.positions.push(...(l.lieferpositionen ?? []))
+    }
+    return [...byDate.values()].map((e) => ({ datum: e.datum, bemerkungen: e.bemerkungen, groups: [...e.groups.values()] }))
+  }, [filtered, current, currentKey])
   const shownArchive = archive.slice(0, archiveCount)
 
-  // All deliveries sharing the current date (main + Zusatzabos) with badge info
-  const { currentPositions, currentBadges } = useMemo(() => {
-    if (!current) return { currentPositions: [], currentBadges: {} as Record<number, string | undefined> }
+  // All deliveries sharing the current date (main + Zusatzabos), grouped by
+  // Abotyp in endpoint order (main first) — Zusatzabo (Z-*) groups carry
+  // their own content when deliveries exist.
+  const currentGroups = useMemo<ProductGroup[]>(() => {
+    if (!current) return []
     const sameDate = filtered.filter((l) => formatDate(l.datum) === formatDate(current.datum))
-    const badges: Record<number, string | undefined> = {}
-    let offset = 0
-    const positions = sameDate.flatMap((l) => {
-      const out = l.lieferpositionen ?? []
-      out.forEach((_, i) => {
-        badges[offset + i] = l.abotypBeschrieb
-      })
-      offset += out.length
-      return out
-    })
-    return { currentPositions: positions, currentBadges: badges }
+    const map = new Map<string, ProductGroup>()
+    for (const l of sameDate) {
+      const key = l.abotypBeschrieb ?? ''
+      let g = map.get(key)
+      if (!g) {
+        g = { abotypBeschrieb: key || undefined, farbCode: l.abotyp?.farbCode, positions: [] }
+        map.set(key, g)
+      }
+      g.positions.push(...(l.lieferpositionen ?? []))
+    }
+    return [...map.values()]
   }, [current, filtered])
 
   const isNext = current ? new Date(current.datum) > new Date() : false
@@ -268,13 +304,10 @@ function BasketContents({ abo }: { abo: Abo }) {
               {isNext ? t('Der nächste Korb') : t('Der aktuelle Korb')} {t('vom')} {formatDate(current.datum)}
             </h3>
             {current.lieferplanungBemerkungen && (
-              <HtmlRemarks
-                html={current.lieferplanungBemerkungen}
-                className="mt-2 text-sm [&_img]:h-auto [&_img]:max-w-full"
-              />
+              <HtmlRemarks html={current.lieferplanungBemerkungen} className="mt-2 text-sm" />
             )}
             <div className="mt-2">
-              <ProductTable positions={currentPositions} badges={currentBadges} />
+              <ProductTable groups={currentGroups} />
             </div>
           </div>
 
@@ -292,16 +325,16 @@ function BasketContents({ abo }: { abo: Abo }) {
 
               {archiveOpen && (
                 <div className="divide-y">
-                  {shownArchive.map((l) => (
-                    <details key={l.id} className="group px-3 py-2">
+                  {shownArchive.map((entry) => (
+                    <details key={formatDate(entry.datum)} className="group px-3 py-2">
                       <summary className="cursor-pointer list-none text-sm font-medium text-primary hover:underline">
-                        {formatDate(l.datum)}
+                        {formatDate(entry.datum)}
                       </summary>
                       <div className="mt-2 space-y-2">
-                        {l.lieferplanungBemerkungen && (
-                          <HtmlRemarks html={l.lieferplanungBemerkungen} className="text-xs" />
+                        {entry.bemerkungen && (
+                          <HtmlRemarks html={entry.bemerkungen} className="text-xs" />
                         )}
-                        <ProductTable positions={l.lieferpositionen ?? []} />
+                        <ProductTable groups={entry.groups} />
                       </div>
                     </details>
                   ))}

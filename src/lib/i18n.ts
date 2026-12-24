@@ -4,6 +4,19 @@ import type { Waehrung } from '@/types'
 
 export type LangCode = 'de_CH' | 'de_DE' | 'de_DO' | 'en_US' | 'fr_CH' | 'fr_BE' | 'es_ES' | 'cs_CZ' | 'hu_HU'
 
+/** UI languages with display labels (used by all language choosers). */
+export const LANGUAGES: { code: LangCode; label: string }[] = [
+  { code: 'de_CH', label: 'Deutsch (CH)' },
+  { code: 'de_DE', label: 'Deutsch (DE)' },
+  { code: 'de_DO', label: 'Deutsch (Dollinger)' },
+  { code: 'en_US', label: 'English' },
+  { code: 'fr_CH', label: 'Français (Suisse)' },
+  { code: 'fr_BE', label: 'Français (Belgique)' },
+  { code: 'es_ES', label: 'Castellano' },
+  { code: 'cs_CZ', label: 'Čeština' },
+  { code: 'hu_HU', label: 'Magyar' },
+]
+
 interface I18nState {
   lang: LangCode
   setLang: (lang: LangCode) => void

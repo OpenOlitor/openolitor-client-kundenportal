@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { post } from '@/lib/api'
 import { getConfig } from '@/lib/config'
 import { useAuthStore } from '@/lib/auth'
-import { useI18n, type LangCode } from '@/lib/i18n'
+import { useI18n, LANGUAGES } from '@/lib/i18n'
 import { useWsStore } from '@/lib/websocket'
 import { useProjekt, useServerInfo, useLogoUrl } from '@/lib/project'
 import { showInfo, showError } from '@/lib/alerts'
@@ -21,18 +21,6 @@ import {
   Check,
   Info,
 } from 'lucide-react'
-
-const LANGUAGES: { code: LangCode; label: string }[] = [
-  { code: 'de_CH', label: 'Deutsch (CH)' },
-  { code: 'de_DE', label: 'Deutsch (DE)' },
-  { code: 'de_DO', label: 'Deutsch (Dollinger)' },
-  { code: 'en_US', label: 'English' },
-  { code: 'fr_CH', label: 'Français (Suisse)' },
-  { code: 'fr_BE', label: 'Français (Belgique)' },
-  { code: 'es_ES', label: 'Castellano' },
-  { code: 'cs_CZ', label: 'Čeština' },
-  { code: 'hu_HU', label: 'Magyar' },
-]
 
 function LanguageMenu({ onNavigate }: { onNavigate: () => void }) {
   const { lang, setLang, t } = useI18n()

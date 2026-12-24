@@ -97,6 +97,26 @@ export function splitHtmlRemarks(html: string): { parts: string[]; needsPreview:
   return { parts, needsPreview: parts.length > 3 }
 }
 
+/**
+ * Backend remarks use the infoLeft (text) / infoRight (image) convention with
+ * infoLeft FIRST in the DOM. A float can never rise above a preceding block,
+ * so for the text to wrap around the image the image block must come first.
+ * Moves #infoRight before #infoLeft (the project patch floats it right on
+ * desktop); reports whether a hoist happened. No-op without #infoRight.
+ */
+export function hoistInfoRight(html: string): { html: string; hoisted: boolean } {
+  if (!html.includes('id="infoRight"')) return { html, hoisted: false }
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const right = doc.getElementById('infoRight')
+    if (!right || !doc.body.firstChild) return { html, hoisted: false }
+    doc.body.insertBefore(right, doc.body.firstChild)
+    return { html: doc.body.innerHTML, hoisted: true }
+  } catch {
+    return { html, hoisted: false }
+  }
+}
+
 /** Password strength 0–100: length ≥ 6, lower, upper, digit-or-symbol. */
 export function passwordStrength(pw: string): number {
   if (!pw) return 0

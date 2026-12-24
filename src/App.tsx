@@ -73,13 +73,16 @@ const router = createBrowserRouter([
       // unauthorized (logged-in) users land (spec 05 §5.2). Keeping it inside
       // GuestRoute caused a redirect ping-pong with MemberRoute.
       { path: 'forbidden', element: <ForbiddenPage /> },
+      // Public page (spec 3.13): must work WITHOUT login, but also for
+      // logged-in members — it is shared as a plain link (e.g. from the
+      // Verein website), and the endpoint answers 200 with a session too.
+      { path: 'open/lastlieferplanungen', element: <PublicLieferplanungenPage /> },
       {
         element: <GuestRoute />,
         children: [
           { path: 'login', element: <LoginPage /> },
           { path: 'passwordreset', element: <PasswordResetPage /> },
           { path: 'zugangaktivieren', element: <ActivatePage /> },
-          { path: 'open/lastlieferplanungen', element: <PublicLieferplanungenPage /> },
         ],
       },
       {
