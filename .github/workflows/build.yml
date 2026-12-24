@@ -5,11 +5,14 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+    # includes draft PRs; ready_for_review so a converted draft re-runs
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+  checks: write # test report annotations on PRs
+  packages: write # GHCR image push (main + tags only)
 
 env:
   NODE_VERSION: '20'
@@ -32,8 +35,22 @@ jobs:
       - name: Typecheck (tsc --noEmit)
         run: npx tsc --noEmit
 
-      - name: Unit tests (vitest)
-        run: npx vitest run
+      - name: Unit tests (vitest, junit + coverage)
+        run: >-
+          npx vitest run --coverage
+          --coverage.reporter=text --coverage.reporter=json-summary
+          --reporter=junit --outputFile.junit=junit.xml
+
+      - name: Test report (PR annotations)
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v1
+        with:
+          name: Vitest
+          path: junit.xml
+          reporter: jest-junit
+
+      - name: Coverage summary
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Production build (tsc + vite build)
         run: npm run build
@@ -45,7 +62,10 @@ jobs:
           path: dist/
           retention-days: 7
 
+  # Release path only: container build + smoke test + GHCR push on main/tags.
+  # PRs run build-test only (no docker, no push).
   docker:
+    if: github.event_name == 'push'
     name: Docker build + container smoke test
     runs-on: ubuntu-latest
     needs: build-test
@@ -84,7 +104,7 @@ jobs:
           docker rm -f smoke
 
       - name: Login to GHCR
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -92,7 +112,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push image (main + tags only)
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: docker/build-push-action@v6
         with:
           context: .

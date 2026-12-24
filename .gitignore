@@ -18,3 +18,8 @@ dist/
 *.local
 .idea/
 .vscode/
+
+# coverage output
+coverage/
+# vitest ci output
+junit.xml
