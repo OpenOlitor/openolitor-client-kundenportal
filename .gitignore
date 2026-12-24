@@ -1,16 +1,25 @@
-node_modules
-dist
-mandanten
-.tmp
-.sass-cache
-app/bower_components
-i18n/*.mo
-test-results.xml
-test/coverage/
-*.swp
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local tooling / sessions
+.tmp/
+.playwright-mcp/
+*.log
+
+# Environment (config is injected via public/config.js)
+.env
+.env.*
+
+# OS / editor
 .DS_Store
-.metadata
-.idea
-.project
-npm-debug.log
-*~
+*.local
+.idea/
+.vscode/
+
+# coverage output
+coverage/
+# vitest ci output
+junit.xml

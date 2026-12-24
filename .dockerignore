@@ -1,0 +1,9 @@
+node_modules
+dist
+.tmp
+.git
+.github
+.playwright-mcp
+*.log
+README.md
+docs
